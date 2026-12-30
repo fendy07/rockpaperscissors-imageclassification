@@ -42,6 +42,17 @@ Open the address printed in the terminal (by default <http://127.0.0.1:7860>). L
 
 In the demo you can upload a photo, use your webcam, or paste from the clipboard. Choose the **Bahasa Indonesia** or **English** tab.
 
+## Docker
+
+The image runs the demo only; it does not include the dataset or the training script.
+
+```bash
+docker build -t rps-demo .
+docker run --rm -p 7860:7860 rps-demo
+```
+
+Then open <http://localhost:7860>. The pinned versions target x86_64. On ARM machines such as Apple Silicon, add `--platform linux/amd64` to both commands.
+
 ## Streamlit UI
 
 The Streamlit app in `ui/` lets you upload a photo or take one with your camera, in Indonesian or English. It does not load the model itself; it sends the photo to a prediction API.
@@ -61,17 +72,6 @@ streamlit run ui/streamlit_app.py       # http://localhost:8501
 Browsers only allow camera access on `localhost` or over HTTPS.
 
 To try the UI without the API, start the stand-in with `python tests/fake_api.py`. It always answers "scissors". To run the UI tests: `pip install pytest`, then `pytest tests/test_ui.py`.
-
-## Docker
-
-The image runs the demo only; it does not include the dataset or the training script.
-
-```bash
-docker build -t rps-demo .
-docker run --rm -p 7860:7860 rps-demo
-```
-
-Then open <http://localhost:7860>. The pinned versions target x86_64. On ARM machines such as Apple Silicon, add `--platform linux/amd64` to both commands.
 
 ## Dataset
 
@@ -143,12 +143,11 @@ Both are written in Indonesian. To run them locally, also install Jupyter (`pip 
 ├── app/
 │   ├── app.py              # Gradio demo
 │   └── models/             # trained models and config.json
-├── ui/                     # Streamlit UI, calls the prediction API
-├── tests/                  # UI tests and a stand-in API
 ├── images/                 # sample images from the dataset
 ├── notebook/               # experiments
 ├── Dockerfile              # container for the demo
 ├── requirements.txt
+├── ui/                     # Streamlit UI, calls the prediction API
 └── train.py                # trains and exports the demo model
 ```
 
