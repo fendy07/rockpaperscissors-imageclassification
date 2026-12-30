@@ -1,7 +1,7 @@
 # Jalankan API dan UI:  docker compose up --build
 #   UI  http://localhost:8501
 #   API http://localhost:8000/docs
-# Port di komputer Anda bisa diganti: API_PORT=9000 UI_PORT=9501 docker compose up
+# Port bisa diganti lewat berkas .env di folder ini, misalnya: UI_PORT=9501
 services:
   api:
     build:
@@ -24,7 +24,7 @@ services:
       API_TIMEOUT: ${API_TIMEOUT:-30}
     ports:
       # Bawaan: hanya dari komputer ini, karena UI juga belum punya login.
-      # Untuk membukanya di jaringan: UI_BIND=0.0.0.0 docker compose up
+      # Untuk membukanya di jaringan, tulis UI_BIND=0.0.0.0 di berkas .env.
       - "${UI_BIND:-127.0.0.1}:${UI_PORT:-8501}:8501"
     depends_on:
       api:

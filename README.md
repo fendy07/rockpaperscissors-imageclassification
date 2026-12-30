@@ -117,7 +117,14 @@ docker compose up --build
 
 The first build downloads TensorFlow and takes a few minutes. The UI starts once the API's health check passes. Stop everything with `docker compose down`. Both ports are only reachable from your own machine, because neither service has authentication.
 
-These environment variables change the defaults, for example `UI_PORT=9501 docker compose up`:
+To change the defaults, create a file named `.env` next to `compose.yaml`. This works the same on Windows, Linux, and macOS:
+
+```
+UI_PORT=9501
+UI_BIND=0.0.0.0
+```
+
+Then run `docker compose up` again. Available variables:
 
 | Variable | Default | Description |
 | --- | --- | --- |
@@ -129,7 +136,7 @@ These environment variables change the defaults, for example `UI_PORT=9501 docke
 
 The upload limit stays at 10 MB under Compose, because the UI has the same limit built in (`MAX_FILE_MB` in `ui/streamlit_app.py`).
 
-With the services running, `./scripts/smoke_test.sh` checks both of them and the predictions for the three sample images.
+With the services running, `./scripts/smoke_test.sh` checks both of them and the predictions for the three sample images (on Windows, run it from Git Bash).
 
 To run only the Gradio demo:
 
