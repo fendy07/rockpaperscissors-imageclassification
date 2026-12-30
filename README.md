@@ -1,25 +1,125 @@
-# Image Classification Rock, Paper, and Scissors Using CNN
-## Fendy Hendriyanto
+# Rock-Paper-Scissors Image Classification
 
-* <b>Introduction</b>
+Classifies a photo of a hand as **rock**, **paper**, or **scissors** using a fine-tuned MobileNetV2, with a Gradio web demo in Indonesian and English.
 
- <img src="https://machinethink.net/images/coreml-training/Classes@2x.jpg" alt="" style="max-width:50%;">
- 
- Source image by <a href="https://machinethink.net/blog/coreml-training-part2/" rel="nofollow">Machinethink.net</a>
+This started as my final project submission at Dicoding Indonesia (a CNN built from scratch) and was later revised with a cleaner data split, transfer learning, and a demo app.
 
-  This dataset contains images of hand gestures from the Rock-Paper-Scissors game. The images were captured as part of a hobby project where I developped a Rock-Paper-Scissors game using computer vision and machine learning on the Raspberry Pi. You can download dataset to (https://github.com/DrGFreeman/rps-cv). This project is the final project of my submission at Dicoding Indonesia.
-  
-* <b> Dataset </b>
-  
-  In this dataset, there are 3 data classes namely Rock, Paper, and Scissors with 2188 images. The dataset you use in the <b>.zip</b> format to download it and you can extract it depends on how you use the dataset in the image classification. The dataset you use has a 300x200 pixel image size in PNG format. You can download it at the <a href="https://www.kaggle.com/drgfreeman/rockpaperscissors" rel="nofollow"> Kaggle </a> site or DrGFreeman's GitHub repository in (https://github.com/DrGFreeman/rps-cv).  
-  
-* <b>Usage</b>
+**Author:** Fendy Hendriyanto
 
-  For the use of this dataset with the methods, you have applied such as Deep Learning or other methods in Computer Vision and Image Processing. You can use the code execution tool with Google Collaboratory, Jupyter Notebook, Spyder, PyCharm, RStudio, Microsoft Visual Studio Code, and others.
-  
-* <b> Method </b>
+| Rock | Paper | Scissors |
+| :---: | :---: | :---: |
+| ![Rock](images/rock.png) | ![Paper](images/paper.png) | ![Scissors](images/scissors.png) |
 
-  In this method, I am using the Deep Learning method for image classification, the Convolutional Neural Network (CNN) model. If you don't understand CNN algorithm theory. You can see how this method works on the Medium or Towards Data Science website in (https://towardsdatascience.com/covolutional-neural-network-cb0883dd6529).
+## Results
 
-  
+MobileNetV2, trained with `train.py` and evaluated on test images that were not used for training or model selection:
 
+| Metric | Value |
+| --- | --- |
+| Test accuracy | 99.4% |
+| Test loss | 0.0174 |
+| Test images | 331 |
+
+The dataset was photographed against a plain green background with uniform lighting, so this accuracy does not carry over to arbitrary photos. See [Limitations](#limitations).
+
+## Quick start
+
+The trained model is included in the repository, so you can run the demo without the dataset or any training. Python 3.12 is recommended.
+
+```bash
+git clone https://github.com/fendy07/rockpaperscissors-imageclassification.git
+cd rockpaperscissors-imageclassification
+
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # Linux / macOS
+
+pip install -r requirements.txt
+python app/app.py
+```
+
+Open the address printed in the terminal (by default http://127.0.0.1:7860). Loading TensorFlow can take a few minutes the first time.
+
+In the demo you can upload a photo, use your webcam, or paste from the clipboard. Choose the **Bahasa Indonesia** or **English** tab.
+
+## Dataset
+
+[Rock-Paper-Scissors Images](https://github.com/DrGFreeman/rps-cv) by Julien de la Bruère-Terreault, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). It is also available on [Kaggle](https://www.kaggle.com/drgfreeman/rockpaperscissors).
+
+2,188 PNG images of 300×200 pixels:
+
+| Class | Images |
+| --- | --- |
+| paper | 712 |
+| rock | 726 |
+| scissors | 750 |
+
+The dataset is not stored in this repository. To train the model yourself:
+
+1. Download [rockpaperscissors.zip](https://github.com/dicodingacademy/assets/releases/download/release/rockpaperscissors.zip) and save it as `data/rockpaperscissors.zip`.
+2. Extract it:
+
+   ```bash
+   python -m zipfile -e data/rockpaperscissors.zip data
+   ```
+
+The images should now be in `data/rockpaperscissors/rps-cv-images/`.
+
+## Training
+
+```bash
+python train.py
+```
+
+The script:
+
+1. Splits the data 70/15/15 into train, validation, and test sets (1,531 / 326 / 331 images, seed 42).
+2. Trains a new classification head on a frozen, ImageNet-pretrained MobileNetV2.
+3. Fine-tunes the top 30 layers with a low learning rate.
+4. Evaluates on the test set and saves `rps_mobilenetv2.keras` and `config.json` to `app/models/`.
+
+Running it **overwrites** the model used by the demo and recreates `data/rps_split/`. Do not run two copies at the same time. The ImageNet weights are downloaded on first use.
+
+Both arguments are optional:
+
+```bash
+python train.py <dataset_folder> <output_folder>
+```
+
+The model is written to `<output_folder>/models/`. Each training stage runs for up to 8 epochs; change this with the `EPOCHS_TL_HEAD` and `EPOCHS_TL_FINE` environment variables.
+
+## Model
+
+- **Input:** 160×240 RGB, matching the 2:3 aspect ratio of the source images.
+- **Augmentation** (training only): flip, rotation, zoom, translation, and contrast.
+- **Architecture:** MobileNetV2 → global average pooling → dropout (0.3) → 3-class softmax.
+- **Preprocessing** is built into the model, so it takes raw pixel values from 0 to 255.
+
+The demo rotates portrait photos by 90° before resizing, so they are not squashed.
+
+## Notebooks
+
+| Notebook | Description |
+| --- | --- |
+| [RPS_CNN_Revisi.ipynb](notebook/RPS_CNN_Revisi.ipynb) | Revised experiment: an improved CNN compared with MobileNetV2 transfer learning. |
+| [DeepLearning_PaperRockScissors_Dicoding.ipynb](notebook/DeepLearning_PaperRockScissors_Dicoding.ipynb) | Original Dicoding submission, kept for reference. |
+
+Both are written in Indonesian. To run them locally, also install Jupyter (`pip install jupyter`). Some cells only work in Google Colab.
+
+## Project structure
+
+```
+├── app/
+│   ├── app.py              # Gradio demo
+│   └── models/             # trained models and config.json
+├── images/                 # sample images from the dataset
+├── notebook/               # experiments
+├── requirements.txt
+└── train.py                # trains and exports the demo model
+```
+
+## Limitations
+
+- All training images have a green background, uniform lighting, and a hand entering from the side in landscape orientation.
+- Photos with a busy background, different lighting, or a different framing may be misclassified.
+- The model always picks one of the three classes, even if the photo shows no hand at all.
