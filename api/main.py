@@ -1,7 +1,9 @@
 """API klasifikasi Batu-Gunting-Kertas. Jalankan dari akar repo: uvicorn api.main:app"""
 
+import asyncio
 import io
 import os
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
@@ -13,6 +15,7 @@ from app.classifier import Classifier
 MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", 10))
 MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
 MULTIPART_OVERHEAD = 64 * 1024             # header dan boundary multipart di luar isi file
+DRAIN_SECONDS = 30                         # batas waktu membuang sisa unggahan yang ditolak
 MAX_PIXELS = 25_000_000                    # file kecil pun bisa mengembang jadi gambar raksasa
 ALLOWED_FORMATS = ("JPEG", "PNG", "WEBP")
 
@@ -24,7 +27,7 @@ class LimitBodySize:
 
     Parser multipart menyimpan seluruh body sebelum endpoint dipanggil, jadi batas ukuran
     harus ditegakkan di sini. Sisa body tetap dibaca lalu dibuang, supaya klien menerima
-    jawaban 413 dan bukan koneksi yang terputus.
+    jawaban 413 dan bukan koneksi yang terputus, tetapi paling lama DRAIN_SECONDS.
     """
 
     def __init__(self, app, max_bytes: int):
@@ -41,8 +44,12 @@ class LimitBodySize:
             message = await receive()
             received += len(message.get("body", b""))
             if received > self.max_bytes:
-                while message.get("more_body", False):
-                    message = await receive()
+                try:
+                    async with asyncio.timeout(DRAIN_SECONDS):
+                        while message.get("more_body", False):
+                            message = await receive()
+                except TimeoutError:
+                    pass
                 raise HTTPException(413, TOO_LARGE)
             return message
 
@@ -71,6 +78,10 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Rock Paper Scissors API", version="1.0.0", lifespan=lifespan)
+# Foto 25 megapiksel memakan ratusan MB saat diproses, jadi gambar diproses satu per satu.
+# Satu thread khusus, bukan lock: malloc menyimpan memori bekas per thread, sehingga
+# banyak thread yang bergantian tetap menumpuk memori sampai beberapa GB.
+image_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="image")
 app.add_middleware(LimitBodySize, max_bytes=MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD)
 
 
@@ -113,9 +124,13 @@ def health() -> Health:
         415: {"model": Error, "description": "Not a JPEG, PNG, or WebP image"},
     },
 )
-def predict(request: Request, file: UploadFile = File(description="JPEG, PNG, or WebP photo of a hand")) -> Prediction:
+async def predict(request: Request, file: UploadFile = File(description="JPEG, PNG, or WebP photo of a hand")) -> Prediction:
     if file.size > MAX_UPLOAD_BYTES:
         raise HTTPException(413, TOO_LARGE)
-    probabilities = request.app.state.classifier.predict(decode_image(file.file.read()))
+
+    def classify() -> dict[str, float]:
+        return request.app.state.classifier.predict(decode_image(file.file.read()))
+
+    probabilities = await asyncio.get_running_loop().run_in_executor(image_worker, classify)
     label = max(probabilities, key=probabilities.get)
     return Prediction(label=label, confidence=probabilities[label], probabilities=probabilities)

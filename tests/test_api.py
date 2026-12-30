@@ -1,7 +1,12 @@
+import asyncio
 import io
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from PIL import Image
 
@@ -115,3 +120,47 @@ def test_too_many_pixels(client, size):
     r = post(client, encode(Image.new("1", size), "PNG"))
     assert r.status_code == 413
     assert "megapixels" in r.json()["detail"]
+
+
+def test_only_one_image_is_decoded_at_a_time(client, monkeypatch):
+    active, peak, guard = 0, 0, threading.Lock()
+    original = main.decode_image
+
+    def tracked(data):
+        nonlocal active, peak
+        with guard:
+            active += 1
+            peak = max(peak, active)
+        time.sleep(0.05)
+        try:
+            return original(data)
+        finally:
+            with guard:
+                active -= 1
+
+    monkeypatch.setattr(main, "decode_image", tracked)
+    data = (IMAGES / "rock.png").read_bytes()
+    with ThreadPoolExecutor(6) as pool:
+        responses = list(pool.map(lambda _: post(client, data), range(6)))
+    assert [r.status_code for r in responses] == [200] * 6
+    assert peak == 1
+
+
+def test_endless_upload_is_rejected_after_the_drain_limit(monkeypatch):
+    monkeypatch.setattr(main, "DRAIN_SECONDS", 0.1)
+
+    async def endless_receive():
+        await asyncio.sleep(0.001)
+        return {"type": "http.request", "body": b"x" * 100, "more_body": True}
+
+    async def read_body(scope, receive, send):
+        while True:
+            await receive()
+
+    async def run():
+        limiter = main.LimitBodySize(read_body, max_bytes=1000)
+        await asyncio.wait_for(limiter({"type": "http"}, endless_receive, None), timeout=5)
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(run())
+    assert error.value.status_code == 413
