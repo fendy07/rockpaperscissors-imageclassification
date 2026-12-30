@@ -20,7 +20,7 @@ RUN pip install \
     "numpy==2.4.6" \
     "pillow==13.0.0"
 
-COPY app/app.py app/
+COPY app/app.py app/classifier.py app/
 COPY app/models/rps_mobilenetv2.keras app/models/config.json app/models/
 
 RUN useradd --create-home appuser
