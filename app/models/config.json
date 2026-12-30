@@ -1,0 +1,14 @@
+{
+  "class_names": [
+    "paper",
+    "rock",
+    "scissors"
+  ],
+  "img_size": [
+    160,
+    240
+  ],
+  "test_accuracy": 0.994,
+  "test_loss": 0.0174,
+  "n_test": 331
+}

@@ -1,0 +1,13 @@
+numpy<2.5
+pandas
+pillow
+gradio
+uvicorn
+fastapi
+seaborn
+streamlit
+matplotlib
+visualkeras
+scikit-learn
+split-folders
+tensorflow-cpu
