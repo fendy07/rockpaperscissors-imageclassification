@@ -38,9 +38,20 @@ pip install -r requirements.txt
 python app/app.py
 ```
 
-Open the address printed in the terminal (by default http://127.0.0.1:7860). Loading TensorFlow can take a few minutes the first time.
+Open the address printed in the terminal (by default <http://127.0.0.1:7860>). Loading TensorFlow can take a few minutes the first time.
 
 In the demo you can upload a photo, use your webcam, or paste from the clipboard. Choose the **Bahasa Indonesia** or **English** tab.
+
+## Docker
+
+The image runs the demo only; it does not include the dataset or the training script.
+
+```bash
+docker build -t rps-demo .
+docker run --rm -p 7860:7860 rps-demo
+```
+
+Then open <http://localhost:7860>. The pinned versions target x86_64. On ARM machines such as Apple Silicon, add `--platform linux/amd64` to both commands.
 
 ## Dataset
 
@@ -104,7 +115,7 @@ The demo rotates portrait photos by 90° before resizing, so they are not squash
 | [RPS_CNN_Revisi.ipynb](notebook/RPS_CNN_Revisi.ipynb) | Revised experiment: an improved CNN compared with MobileNetV2 transfer learning. |
 | [DeepLearning_PaperRockScissors_Dicoding.ipynb](notebook/DeepLearning_PaperRockScissors_Dicoding.ipynb) | Original Dicoding submission, kept for reference. |
 
-Both are written in Indonesian. To run them locally, also install Jupyter (`pip install jupyter`). Some cells only work in Google Colab.
+Both are written in Indonesian. To run them locally, also install Jupyter (`pip install jupyter`). The revised notebook saves its results table to `documents/hasiltest.csv`; its upload cell works only in Google Colab and is skipped elsewhere. The original notebook is written for Colab.
 
 ## Project structure
 
@@ -114,6 +125,7 @@ Both are written in Indonesian. To run them locally, also install Jupyter (`pip 
 │   └── models/             # trained models and config.json
 ├── images/                 # sample images from the dataset
 ├── notebook/               # experiments
+├── Dockerfile              # container for the demo
 ├── requirements.txt
 └── train.py                # trains and exports the demo model
 ```
