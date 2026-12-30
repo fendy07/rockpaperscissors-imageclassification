@@ -115,7 +115,7 @@ docker compose up --build
 | Streamlit UI | <http://localhost:8501> |
 | API documentation | <http://localhost:8000/docs> |
 
-The first build downloads TensorFlow and takes a few minutes. The UI starts once the API's health check passes. Stop everything with `docker compose down`. The API port is only reachable from your own machine because the API has no authentication.
+The first build downloads TensorFlow and takes a few minutes. The UI starts once the API's health check passes. Stop everything with `docker compose down`. Both ports are only reachable from your own machine, because neither service has authentication.
 
 These environment variables change the defaults, for example `UI_PORT=9501 docker compose up`:
 
@@ -123,8 +123,11 @@ These environment variables change the defaults, for example `UI_PORT=9501 docke
 | --- | --- | --- |
 | `API_PORT` | `8000` | API port on your machine |
 | `UI_PORT` | `8501` | UI port on your machine |
+| `UI_BIND` | `127.0.0.1` | Set to `0.0.0.0` to open the UI to other devices on your network |
 | `API_URL` | `http://api:8000` | API address as seen from inside the UI container |
 | `API_TIMEOUT` | `30` | Seconds the UI waits for a prediction |
+
+The upload limit stays at 10 MB under Compose, because the UI has the same limit built in (`MAX_FILE_MB` in `ui/streamlit_app.py`).
 
 With the services running, `./scripts/smoke_test.sh` checks both of them and the predictions for the three sample images.
 

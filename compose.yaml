@@ -23,7 +23,9 @@ services:
       API_URL: ${API_URL:-http://api:8000}
       API_TIMEOUT: ${API_TIMEOUT:-30}
     ports:
-      - "${UI_PORT:-8501}:8501"
+      # Bawaan: hanya dari komputer ini, karena UI juga belum punya login.
+      # Untuk membukanya di jaringan: UI_BIND=0.0.0.0 docker compose up
+      - "${UI_BIND:-127.0.0.1}:${UI_PORT:-8501}:8501"
     depends_on:
       api:
         condition: service_healthy
