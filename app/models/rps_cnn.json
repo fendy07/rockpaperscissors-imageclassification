@@ -1,0 +1,47 @@
+{
+  "class_names": [
+    "paper",
+    "rock",
+    "scissors"
+  ],
+  "img_size": [
+    160,
+    240
+  ],
+  "preprocessing": {
+    "color": "RGB",
+    "resize": "bilinear ke img_size (tinggi, lebar)",
+    "pixel_range": [
+      0,
+      255
+    ],
+    "note": "Normalisasi 1/255 sudah ada di dalam model; jangan dibagi 255 lagi."
+  },
+  "test_accuracy": 1.0,
+  "test_loss": 0.0128,
+  "n_test": 331,
+  "val_accuracy": 1.0,
+  "val_loss": 0.0083,
+  "confusion_matrix": [
+    [
+      108,
+      0,
+      0
+    ],
+    [
+      0,
+      110,
+      0
+    ],
+    [
+      0,
+      0,
+      113
+    ]
+  ],
+  "test_split_sha256": "d82bdade0a9c0be4fcf830d25b1d219a2a94336f278cdacee2a8b43bab93e5cd",
+  "versions": {
+    "keras": "3.16.0",
+    "tensorflow": "2.22.1"
+  }
+}
