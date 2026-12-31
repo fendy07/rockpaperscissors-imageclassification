@@ -69,6 +69,8 @@ uvicorn api.main:app --port 8000
 | `GET /health` | Returns `{"status": "ok"}`. The server only accepts connections once the model is loaded. |
 | `POST /predict` | Classifies the image sent in the multipart field `file`. |
 
+`python api/main.py` starts the same server on `127.0.0.1`; set the `PORT` environment variable to use a port other than 8000.
+
 ```bash
 curl -F "file=@images/rock.png" http://127.0.0.1:8000/predict
 ```

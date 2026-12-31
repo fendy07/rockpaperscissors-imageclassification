@@ -1,14 +1,24 @@
-"""API klasifikasi Batu-Gunting-Kertas. Jalankan dari akar repo: uvicorn api.main:app"""
+"""API klasifikasi Batu-Gunting-Kertas.
+
+Jalankan dari akar repo: uvicorn api.main:app
+atau langsung:           python api/main.py
+"""
 
 import asyncio
 import io
 import os
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel
+
+# "python api/main.py" hanya mencari modul di folder api/, jadi akar repo ditambahkan.
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.classifier import Classifier, Result
 
@@ -144,3 +154,9 @@ async def predict(request: Request, file: UploadFile = File(description="JPEG, P
         hand_detected=result.hand_detected,
         hand_score=result.hand_score,
     )
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("PORT", 8000)))
