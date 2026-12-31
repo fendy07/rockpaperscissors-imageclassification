@@ -195,6 +195,26 @@ python train.py <dataset_folder> <output_folder>
 
 The model is written to `<output_folder>/models/`. Each training stage runs for up to 8 epochs; change this with the `EPOCHS_TL_HEAD` and `EPOCHS_TL_FINE` environment variables.
 
+### CNN from scratch
+
+`train_cnn.py` trains the CNN from `RPS_CNN_Revisi.ipynb` (584,675 parameters, no pretrained weights) on the full training set:
+
+```bash
+python train_cnn.py                    # add --batch-size 16 if RAM is limited
+```
+
+It saves `app/models/rps_cnn.keras` and `app/models/rps_cnn.json` (class order, input size, preprocessing, and test results). If the run is interrupted, run the same command again to continue from the last finished epoch; use `--fresh` to start over.
+
+The included model stopped early at epoch 31 (best: epoch 25), taking 46 minutes and about 4 GB of RAM on a 4-core CPU. Result on the 331 test images: accuracy 100%, loss 0.0128.
+
+| Actual \ Predicted | paper | rock | scissors |
+| --- | --- | --- | --- |
+| paper | 108 | 0 | 0 |
+| rock | 0 | 110 | 0 |
+| scissors | 0 | 0 | 113 |
+
+The [limitations](#limitations) below apply to this model too. The split matches the one `train.py` produces on Windows. On Linux, `train.py` puts different images in each set even with the same seed, so do not evaluate the included models on a split made there.
+
 ## Model
 
 - **Input:** 160×240 RGB, matching the 2:3 aspect ratio of the source images.
@@ -229,7 +249,8 @@ Both are written in Indonesian. To run them locally, also install Jupyter (`pip 
 ├── compose.yaml            # runs the API and the UI together
 ├── Dockerfile              # images for the API, UI, and Gradio demo
 ├── requirements.txt
-└── train.py                # trains and exports the demo model
+├── train.py                # trains and exports the demo model
+└── train_cnn.py            # trains the CNN from scratch
 ```
 
 ## Limitations
