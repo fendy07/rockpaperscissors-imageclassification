@@ -32,3 +32,9 @@ def test_demo_predicts_samples(gradio_app, name, label_id, label_en):
 
 def test_demo_without_image(gradio_app):
     assert gradio_app.predict(None) == {}
+
+
+def test_demo_says_when_there_is_no_hand(gradio_app):
+    blank = Image.new("RGB", (300, 200), "white")
+    for lang in ("id", "en"):
+        assert gradio_app.predict(blank, lang) == gradio_app.TEXTS[lang]["no_hand"]

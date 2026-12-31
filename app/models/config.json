@@ -8,7 +8,56 @@
     160,
     240
   ],
-  "test_accuracy": 0.994,
-  "test_loss": 0.0174,
-  "n_test": 331
+  "test_accuracy": 0.9871,
+  "n_test": 2166,
+  "hand_threshold": 0.91,
+  "evaluation": {
+    "green": {
+      "n": 331,
+      "accuracy": 1.0,
+      "accepted": 1.0,
+      "accepted_and_right": 1.0,
+      "loss": 0.0004
+    },
+    "pasted": {
+      "n": 331,
+      "accuracy": 0.994,
+      "accepted": 0.9879,
+      "accepted_and_right": 0.9819
+    },
+    "hagrid_close": {
+      "n": 2166,
+      "accuracy": 0.9871,
+      "accepted": 0.9801,
+      "accepted_and_right": 0.9718
+    },
+    "hagrid_full": {
+      "n": 2166,
+      "accuracy": 0.705,
+      "accepted": 0.8518,
+      "accepted_and_right": 0.6524
+    },
+    "cgi": {
+      "n": 372,
+      "accuracy": 0.9973,
+      "accepted": 0.9866,
+      "accepted_and_right": 0.9839
+    },
+    "hagrid_neg": {
+      "n": 2849,
+      "rejected": 0.9947
+    },
+    "things": {
+      "n": 700,
+      "rejected": 0.9943
+    },
+    "people": {
+      "n": 400,
+      "rejected": 0.8825
+    },
+    "synthetic": {
+      "n": 180,
+      "rejected": 1.0
+    }
+  }
 }

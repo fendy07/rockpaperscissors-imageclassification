@@ -5,6 +5,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import numpy as np
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
@@ -43,7 +44,8 @@ def test_predicts_sample_of_each_class(client, label):
     r = post(client, (IMAGES / f"{label}.png").read_bytes())
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"label", "confidence", "probabilities"}
+    assert set(body) == {"label", "confidence", "probabilities", "hand_detected", "hand_score"}
+    assert body["hand_detected"] is True
     assert body["label"] == label
     assert list(body["probabilities"]) == CLASSES
     assert body["confidence"] == body["probabilities"][label] == max(body["probabilities"].values())
@@ -164,3 +166,22 @@ def test_endless_upload_is_rejected_after_the_drain_limit(monkeypatch):
     with pytest.raises(HTTPException) as error:
         asyncio.run(run())
     assert error.value.status_code == 413
+
+
+def noise():
+    return Image.fromarray(np.random.default_rng(0).integers(0, 256, (200, 300, 3), dtype=np.uint8))
+
+
+@pytest.mark.parametrize("img", [
+    noise(),
+    Image.new("RGB", (300, 200), "white"),
+    Image.new("RGB", (300, 200), "black"),
+    Image.new("RGB", (300, 200), (20, 130, 50)),     # hijau seperti latar data latih
+], ids=["noise", "white", "black", "green"])
+def test_image_without_hand_is_rejected(client, img):
+    r = post(client, encode(img, "PNG"))
+    assert r.status_code == 200
+    body = r.json()
+    assert body["hand_detected"] is False
+    assert 0 <= body["hand_score"] < 1
+    assert sum(body["probabilities"].values()) == pytest.approx(1, abs=1e-4)

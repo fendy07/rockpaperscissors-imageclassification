@@ -32,40 +32,45 @@ TEXTS = {
     "id": {
         "tab": "Bahasa Indonesia",
         "labels": {"paper": "Kertas ✋", "rock": "Batu ✊", "scissors": "Gunting ✌️"},
+        "no_hand": "Tidak ada tangan yang dikenali. Coba foto lain.",
         "input": "Foto tangan",
         "output": "Prediksi",
         "title": "✊✋✌️ Klasifikasi Batu-Gunting-Kertas",
         "description": (
             "Unggah foto tangan atau ambil gambar dari webcam, lalu model akan menebak "
             "**batu**, **gunting**, atau **kertas**.\n\n"
-            f"Model: MobileNetV2 fine-tuned, akurasi data test {ACCURACY}% ({N_TEST} gambar)."
+            f"Model: MobileNetV2 fine-tuned, akurasi {ACCURACY}% pada {N_TEST} foto tangan dari dekat "
+            "milik orang yang tidak ada di data latih."
         ),
         "article": (
-            "**Catatan:** dataset latih difoto dengan latar hijau dan pencahayaan seragam, "
-            "dengan tangan masuk dari samping bingkai (format lanskap). Foto dengan latar ramai, "
-            "pencahayaan berbeda, atau format potret bisa saja salah ditebak.\n\n"
+            "**Catatan:** dekatkan tangan ke kamera sampai mengisi sebagian besar foto. Tangan yang "
+            "kecil atau jauh sering salah ditebak. Foto tanpa tangan ditolak, tetapi foto kaki dan "
+            "isyarat tangan lain masih bisa lolos.\n\n"
             "Dataset: *Rock-Paper-Scissors Images* oleh Julien de la Bruère-Terreault, "
-            "lisensi [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)."
+            "lisensi [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), ditambah HaGRID, "
+            "Open Images, dan rock_paper_scissors dari Laurence Moroney (rincian di README)."
         ),
     },
     "en": {
         "tab": "English",
         "labels": {"paper": "Paper ✋", "rock": "Rock ✊", "scissors": "Scissors ✌️"},
+        "no_hand": "No hand recognized. Try another photo.",
         "input": "Hand photo",
         "output": "Prediction",
         "title": "✊✋✌️ Rock-Paper-Scissors Classification",
         "description": (
             "Upload a photo of your hand or take one with your webcam, and the model will guess "
             "**rock**, **paper**, or **scissors**.\n\n"
-            f"Model: fine-tuned MobileNetV2, test accuracy {ACCURACY}% ({N_TEST} images)."
+            f"Model: fine-tuned MobileNetV2, {ACCURACY}% accurate on {N_TEST} close-up hand photos "
+            "of people who are not in the training data."
         ),
         "article": (
-            "**Note:** the training images were taken against a green background with uniform "
-            "lighting, with the hand entering from the side of the frame (landscape format). "
-            "Photos with a busy background, different lighting, or portrait format may be "
-            "misclassified.\n\n"
+            "**Note:** hold your hand close to the camera so it fills most of the photo. Small or "
+            "distant hands are often misclassified. Photos without a hand are rejected, but photos of "
+            "feet and other hand gestures can still get through.\n\n"
             "Dataset: *Rock-Paper-Scissors Images* by Julien de la Bruère-Terreault, "
-            "licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)."
+            "licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), plus HaGRID, "
+            "Open Images, and rock_paper_scissors by Laurence Moroney (details in the README)."
         ),
     },
 }
@@ -78,7 +83,10 @@ def predict(img: Image.Image, lang: str = "id"):
     if img is None:
         return {}
     labels = TEXTS[lang]["labels"]
-    return {labels[c]: p for c, p in classifier.predict(img).items()}
+    result = classifier.classify(img)
+    if not result.hand_detected:
+        return TEXTS[lang]["no_hand"]      # gr.Label menampilkan teks biasa tanpa persentase
+    return {labels[c]: p for c, p in result.probabilities.items()}
 
 
 # ---------------------------------------------------------------------------

@@ -10,7 +10,7 @@ from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel
 
-from app.classifier import Classifier
+from app.classifier import Classifier, Result
 
 MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", 10))
 MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
@@ -64,6 +64,9 @@ class Prediction(BaseModel):
     label: str
     confidence: float
     probabilities: dict[str, float]
+    # False: gambar tidak tampak berisi tangan, jadi label sebaiknya tidak ditampilkan.
+    hand_detected: bool
+    hand_score: float
 
 
 class Error(BaseModel):
@@ -128,9 +131,16 @@ async def predict(request: Request, file: UploadFile = File(description="JPEG, P
     if file.size > MAX_UPLOAD_BYTES:
         raise HTTPException(413, TOO_LARGE)
 
-    def classify() -> dict[str, float]:
-        return request.app.state.classifier.predict(decode_image(file.file.read()))
+    def classify() -> Result:
+        return request.app.state.classifier.classify(decode_image(file.file.read()))
 
-    probabilities = await asyncio.get_running_loop().run_in_executor(image_worker, classify)
+    result = await asyncio.get_running_loop().run_in_executor(image_worker, classify)
+    probabilities = result.probabilities
     label = max(probabilities, key=probabilities.get)
-    return Prediction(label=label, confidence=probabilities[label], probabilities=probabilities)
+    return Prediction(
+        label=label,
+        confidence=probabilities[label],
+        probabilities=probabilities,
+        hand_detected=result.hand_detected,
+        hand_score=result.hand_score,
+    )
