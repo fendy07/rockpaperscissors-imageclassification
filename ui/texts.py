@@ -30,12 +30,12 @@ TEXTS = {
         "details": "Rincian teknis",
         "note_title": "Tips agar tebakan lebih tepat",
         "note": (
-            "Pastikan tangan mengisi sebagian besar foto.\n\n"
-            "Dataset latih difoto dengan latar hijau dan pencahayaan seragam, dengan tangan masuk "
-            "dari samping bingkai (format lanskap). Foto dengan latar ramai, pencahayaan berbeda, "
-            "atau format potret bisa saja salah ditebak.\n\n"
+            "Dekatkan tangan ke kamera sampai mengisi sebagian besar foto. Tangan yang kecil atau "
+            "jauh sering salah ditebak. Pencahayaan yang terang dan latar yang polos juga membantu.\n\n"
+            "Foto kaki atau isyarat tangan lain bisa tetap ditebak sebagai batu, gunting, atau kertas.\n\n"
             "Dataset: *Rock-Paper-Scissors Images* oleh Julien de la Bruère-Terreault, "
-            "lisensi [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)."
+            "lisensi [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). "
+            "Rincian data latih ada di [README](https://github.com/fendy07/rockpaperscissors-imageclassification#dataset)."
         ),
         "errors": {
             "unreachable": "Layanan prediksi tidak dapat dihubungi. Pastikan API berjalan, atau tunggu sebentar bila baru dinyalakan, lalu coba lagi.",
@@ -77,12 +77,12 @@ TEXTS = {
         "details": "Technical details",
         "note_title": "Tips for a better guess",
         "note": (
-            "Make sure the hand fills most of the photo.\n\n"
-            "The training images were taken against a green background with uniform lighting, with "
-            "the hand entering from the side of the frame (landscape format). Photos with a busy "
-            "background, different lighting, or portrait format may be misclassified.\n\n"
+            "Hold your hand close to the camera so it fills most of the photo. Small or distant "
+            "hands are often misclassified. Bright lighting and a plain background also help.\n\n"
+            "Photos of feet or other hand gestures may still be guessed as rock, paper, or scissors.\n\n"
             "Dataset: *Rock-Paper-Scissors Images* by Julien de la Bruère-Terreault, "
-            "licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)."
+            "licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). "
+            "Training data details are in the [README](https://github.com/fendy07/rockpaperscissors-imageclassification#dataset)."
         ),
         "errors": {
             "unreachable": "The prediction service can't be reached. Check that the API is running, or wait a moment if it was just started, then try again.",

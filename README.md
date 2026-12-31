@@ -144,10 +144,10 @@ Both are written in Indonesian. To run them locally, also install Jupyter (`pip 
 │   ├── app.py              # Gradio demo
 │   └── models/             # trained models and config.json
 ├── images/                 # sample images from the dataset
+├── ui/                     # Streamlit UI, calls the prediction API
 ├── notebook/               # experiments
 ├── Dockerfile              # container for the demo
 ├── requirements.txt
-├── ui/                     # Streamlit UI, calls the prediction API
 └── train.py                # trains and exports the demo model
 ```
 
