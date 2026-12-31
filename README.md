@@ -221,14 +221,14 @@ Both are written in Indonesian. To run them locally, also install Jupyter (`pip 
 │   ├── app.py              # Gradio demo
 │   ├── classifier.py       # model loading, preprocessing, prediction (shared)
 │   └── models/             # trained models and config.json
-├── ui/                     # Streamlit UI, calls the prediction API
-├── tests/                  # API, UI, and demo tests, plus a stand-in API
 ├── images/                 # sample images from the dataset
+├── ui/                     # Streamlit UI, calls the prediction API
 ├── notebook/               # experiments
 ├── scripts/                # smoke test for the Compose services
+├── tests/
 ├── compose.yaml            # runs the API and the UI together
 ├── Dockerfile              # images for the API, UI, and Gradio demo
-├── requirements.txt        # pinned versions for everything
+├── requirements.txt
 └── train.py                # trains and exports the demo model
 ```
 
