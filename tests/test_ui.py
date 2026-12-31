@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "ui"), str(ROOT / "tests")]
 
 import api_client  # noqa: E402
-from fake_api import make_server  # noqa: E402
+from fake_api import PREDICTION, make_server  # noqa: E402
 from texts import TEXTS  # noqa: E402
 
 PHOTO = (ROOT / "images" / "scissors.png").read_bytes()
@@ -105,6 +105,26 @@ def test_retry_after_api_recovers(api):
     assert app.header[0].value == "Gunting ✌️"
 
 
+def test_photo_without_hand_shows_no_label_or_percentage(api):
+    api.predict = (200, PREDICTION | {"hand_detected": False, "hand_score": 0.04})
+    app = upload(open_app())
+    assert [w.value for w in app.warning] == [TEXTS["id"]["no_hand"]]
+    assert not app.header and not progress_texts(app) and not app.error
+    assert not any("%" in m.value for m in app.markdown)
+
+
+@pytest.mark.parametrize(
+    ("extra", "caption"),
+    [({}, "always_picks"), ({"hand_detected": True, "hand_score": 0.98}, "framing_hint")],
+)
+def test_note_below_result_depends_on_hand_check(api, extra, caption):
+    api.predict = (200, PREDICTION | extra)
+    app = upload(open_app())
+    assert app.header[0].value == "Gunting ✌️"
+    assert not app.warning
+    assert app.caption[-1].value == TEXTS["id"][caption]
+
+
 def test_non_image_file_is_rejected_without_retry(api):
     app = upload(open_app(), b"bukan gambar", "rusak.png")
     assert errors(app) == [TEXTS["id"]["errors"]["bad_type"]]
@@ -134,7 +154,8 @@ def test_http_status_maps_to_message(api, status, code):
     "body",
     [[], {"label": "rock"}, {"label": "rock", "confidence": 0.9, "probabilities": {}},
      {"label": "rock", "confidence": 99, "probabilities": {"rock": 99}},
-     {"label": "rock", "confidence": 0.9, "probabilities": {"rock": float("nan")}}],
+     {"label": "rock", "confidence": 0.9, "probabilities": {"rock": float("nan")}},
+     {"label": "rock", "confidence": 0.9, "probabilities": {"rock": 0.9}, "hand_detected": "no"}],
 )
 def test_malformed_answer_is_reported(api, body):
     api.predict = (200, body)
