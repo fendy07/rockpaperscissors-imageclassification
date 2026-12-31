@@ -12,7 +12,7 @@ This started as my final project submission at Dicoding Indonesia (a CNN built f
 
 ## Results
 
-MobileNetV2, trained with `train_hand.py`. None of these images were used for training or for choosing the model and threshold, and HaGRID is split by person. "Before" is the previous three-class model, trained only on green-background photos.
+MobileNetV2, trained with `train_hand.py`. None of these images were used for training, picking the checkpoint, or setting the threshold, and HaGRID is split by person. "Before" is the previous three-class model, trained only on green-background photos.
 
 **Hand photos: is the shape right?**
 
