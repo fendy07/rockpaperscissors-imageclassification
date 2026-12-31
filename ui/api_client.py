@@ -16,6 +16,7 @@ class Prediction:
     label: str
     confidence: float
     probabilities: dict[str, float]
+    hand_detected: bool | None = None   # None: API lama yang belum memeriksa keberadaan tangan
 
 
 class ApiError(Exception):
@@ -97,9 +98,12 @@ def predict(data: bytes, filename: str, mime_type: str) -> Prediction:
             label=str(body["label"]),
             confidence=float(body["confidence"]),
             probabilities={str(k): float(v) for k, v in body["probabilities"].items()},
+            hand_detected=body.get("hand_detected"),
         )
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise ApiError("bad_response", repr(exc)) from exc
+    if not isinstance(result.hand_detected, bool | None):
+        raise ApiError("bad_response", "hand_detected is not a boolean")
     values = [result.confidence, *result.probabilities.values()]
     if not result.probabilities or not all(0 <= v <= 1 for v in values):
         raise ApiError("bad_response", "probability outside 0..1")

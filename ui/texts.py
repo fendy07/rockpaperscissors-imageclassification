@@ -21,10 +21,16 @@ TEXTS = {
         "always_picks": (
             "Model selalu memilih salah satu dari tiga kelas, juga bila tidak ada tangan di foto."
         ),
+        "framing_hint": "Tebakan lebih sering salah bila tangan kecil atau jauh dari kamera.",
+        "no_hand": (
+            "Tidak ada tangan yang dikenali. Coba foto lain dengan tangan yang mengisi "
+            "sebagian besar bingkai."
+        ),
         "retry": "Coba lagi",
         "details": "Rincian teknis",
         "note_title": "Tips agar tebakan lebih tepat",
         "note": (
+            "Pastikan tangan mengisi sebagian besar foto.\n\n"
             "Dataset latih difoto dengan latar hijau dan pencahayaan seragam, dengan tangan masuk "
             "dari samping bingkai (format lanskap). Foto dengan latar ramai, pencahayaan berbeda, "
             "atau format potret bisa saja salah ditebak.\n\n"
@@ -63,10 +69,15 @@ TEXTS = {
         "always_picks": (
             "The model always picks one of the three classes, even if the photo shows no hand."
         ),
+        "framing_hint": "Guesses are wrong more often when the hand is small or far from the camera.",
+        "no_hand": (
+            "No hand was recognized. Try another photo where the hand fills most of the frame."
+        ),
         "retry": "Try again",
         "details": "Technical details",
         "note_title": "Tips for a better guess",
         "note": (
+            "Make sure the hand fills most of the photo.\n\n"
             "The training images were taken against a green background with uniform lighting, with "
             "the hand entering from the side of the frame (landscape format). Photos with a busy "
             "background, different lighting, or portrait format may be misclassified.\n\n"

@@ -67,13 +67,16 @@ def show_photo(photo) -> None:
 
 def show_result(result: Prediction, lang: str) -> None:
     text = TEXTS[lang]
+    if result.hand_detected is False:   # label dan probabilitas tidak bermakna
+        st.warning(text["no_hand"], icon=":material/front_hand:")
+        return
     st.caption(text["result"])
     st.header(text["labels"].get(result.label, result.label), anchor=False)
     st.markdown(text["confidence"].format(value=f"**{format_percent(result.confidence, lang)}**"))
     st.caption(text["probabilities"])
     for name, value in sorted(result.probabilities.items(), key=lambda item: -item[1]):
         st.progress(value, text=f"{text['labels'].get(name, name)}: {format_percent(value, lang)}")
-    st.caption(text["always_picks"])
+    st.caption(text["framing_hint"] if result.hand_detected else text["always_picks"])
 
 
 def main() -> None:
