@@ -82,17 +82,6 @@ pip install -r tests/requirements.txt
 pytest
 ```
 
-## Docker
-
-The image runs the demo only; it does not include the dataset or the training script.
-
-```bash
-docker build -t rps-demo .
-docker run --rm -p 7860:7860 rps-demo
-```
-
-Then open <http://localhost:7860>. The pinned versions target x86_64. On ARM machines such as Apple Silicon, add `--platform linux/amd64` to both commands.
-
 ## Streamlit UI
 
 The Streamlit app in `ui/` lets you upload a photo or take one with your camera, in Indonesian or English. It does not load the model itself; it sends the photo to a prediction API.
@@ -112,6 +101,53 @@ streamlit run ui/streamlit_app.py       # http://localhost:8501
 Browsers only allow camera access on `localhost` or over HTTPS.
 
 To try the UI without the API, start the stand-in with `python tests/fake_api.py`. It always answers "scissors". To run the UI tests: `pip install pytest`, then `pytest tests/test_ui.py`.
+
+## Docker
+
+Run the API and the Streamlit UI together with one command:
+
+```bash
+docker compose up --build
+```
+
+| Service | Address |
+| --- | --- |
+| Streamlit UI | <http://localhost:8501> |
+| API documentation | <http://localhost:8000/docs> |
+
+The first build downloads TensorFlow and takes a few minutes. The UI starts once the API's health check passes. Stop everything with `docker compose down`. Both ports are only reachable from your own machine, because neither service has authentication.
+
+To change the defaults, create a file named `.env` next to `compose.yaml`. This works the same on Windows, Linux, and macOS:
+
+```
+UI_PORT=9501
+UI_BIND=0.0.0.0
+```
+
+Then run `docker compose up` again. Available variables:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `API_PORT` | `8000` | API port on your machine |
+| `UI_PORT` | `8501` | UI port on your machine |
+| `UI_BIND` | `127.0.0.1` | Set to `0.0.0.0` to open the UI to other devices on your network |
+| `API_URL` | `http://api:8000` | API address as seen from inside the UI container |
+| `API_TIMEOUT` | `30` | Seconds the UI waits for a prediction |
+
+The upload limit stays at 10 MB under Compose, because the UI has the same limit built in (`MAX_FILE_MB` in `ui/streamlit_app.py`).
+
+With the services running, `./scripts/smoke_test.sh` checks both of them and the predictions for the three sample images (on Windows, run it from Git Bash).
+
+To run only the Gradio demo:
+
+```bash
+docker build -t rps-demo .
+docker run --rm -p 7860:7860 rps-demo
+```
+
+Then open <http://localhost:7860>.
+
+The images do not include the dataset or the training script. The pinned versions target x86_64. On ARM machines such as Apple Silicon, set `DOCKER_DEFAULT_PLATFORM=linux/amd64` before these commands.
 
 ## Dataset
 
@@ -188,8 +224,10 @@ Both are written in Indonesian. To run them locally, also install Jupyter (`pip 
 ├── images/                 # sample images from the dataset
 ├── ui/                     # Streamlit UI, calls the prediction API
 ├── notebook/               # experiments
+├── scripts/                # smoke test for the Compose services
 ├── tests/
-├── Dockerfile              # container for the demo
+├── compose.yaml            # runs the API and the UI together
+├── Dockerfile              # images for the API, UI, and Gradio demo
 ├── requirements.txt
 └── train.py                # trains and exports the demo model
 ```

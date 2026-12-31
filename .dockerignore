@@ -1,6 +1,34 @@
-# Hanya file yang dibutuhkan demo yang dikirim ke Docker
-*
-!app/app.py
-!app/classifier.py
-!app/models/rps_mobilenetv2.keras
-!app/models/config.json
+# Semua berkas dikirim ke Docker kecuali yang disebut di sini,
+# jadi kode baru otomatis ikut dan tidak perlu didaftarkan.
+
+# Git, CI, dan editor
+.git
+.github
+.gitignore
+.vscode
+.idea
+
+# Rahasia dan lingkungan lokal
+.env
+.env.*
+**/secrets.toml
+.venv
+venv
+
+# Cache Python
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ipynb_checkpoints
+
+# Data, eksperimen, dan dokumen: tidak dipakai saat aplikasi berjalan
+data
+documents
+images
+notebook
+tests
+*.md
+
+# Model lama; aplikasi hanya memakai rps_mobilenetv2.keras
+app/models/best_cnn.keras
+app/models/rps_best_model.keras
