@@ -1,0 +1,32 @@
+# Jalankan API dan UI:  docker compose up --build
+#   UI  http://localhost:8501
+#   API http://localhost:8000/docs
+# Port bisa diganti lewat berkas .env di folder ini, misalnya: UI_PORT=9501
+services:
+  api:
+    build:
+      context: .
+      target: api
+    image: rps-api
+    ports:
+      # Hanya bisa dibuka dari komputer ini, karena API belum punya autentikasi.
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    restart: unless-stopped
+
+  ui:
+    build:
+      context: .
+      target: ui
+    image: rps-ui
+    environment:
+      # Alamat API dilihat dari dalam container UI, bukan dari browser.
+      API_URL: ${API_URL:-http://api:8000}
+      API_TIMEOUT: ${API_TIMEOUT:-30}
+    ports:
+      # Bawaan: hanya dari komputer ini, karena UI juga belum punya login.
+      # Untuk membukanya di jaringan, tulis UI_BIND=0.0.0.0 di berkas .env.
+      - "${UI_BIND:-127.0.0.1}:${UI_PORT:-8501}:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped

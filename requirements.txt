@@ -1,13 +1,28 @@
-numpy<2.5
-pandas
-pillow
-gradio
-uvicorn
-fastapi
-seaborn
-streamlit
-matplotlib
-visualkeras
-scikit-learn
-split-folders
-tensorflow-cpu
+# Versi yang teruji bersama di Python 3.12 (Linux x86_64).
+# Dockerfile memakai berkas ini sebagai acuan versi (pip -c), jadi ubah versi di sini saja.
+
+# Model dan training
+tensorflow-cpu==2.22.1
+keras==3.16.0
+numpy==2.4.6
+pillow==13.0.0
+split-folders==0.6.1
+
+# API, UI, dan demo
+fastapi==0.170.8
+uvicorn==0.58.0
+python-multipart==0.0.37
+streamlit==1.69.0
+requests==2.34.2
+gradio==6.34.0
+
+# Notebook
+pandas==3.1.2
+matplotlib==3.11.2
+seaborn==0.13.2
+scikit-learn==1.10.0
+visualkeras==0.3.0
+
+# Tes
+pytest==9.2.0
+httpx==0.29.0

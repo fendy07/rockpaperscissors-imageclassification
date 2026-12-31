@@ -1,0 +1,3 @@
+streamlit==1.69.0
+requests==2.34.2
+pillow==13.0.0

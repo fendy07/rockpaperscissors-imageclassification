@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      # Sengaja memakai requirements.txt akar, supaya versi yang dikunci ikut teruji.
+      - run: pip install -r requirements.txt
+      - run: pytest
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build dan jalankan API dan UI
+        run: docker compose up --build --wait --wait-timeout 300
+      - name: Uji prediksi lewat Compose
+        run: ./scripts/smoke_test.sh
+      - name: Log container
+        if: failure()
+        run: docker compose logs
+      - name: Build demo Gradio
+        run: docker build -t rps-demo .

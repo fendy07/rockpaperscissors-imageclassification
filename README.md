@@ -97,16 +97,72 @@ pip install -r tests/requirements.txt
 pytest
 ```
 
+## Streamlit UI
+
+The Streamlit app in `ui/` lets you upload a photo or take one with your camera, in Indonesian or English. It does not load the model itself; it sends the photo to a prediction API.
+
+![Streamlit UI showing a scissors prediction](images/ui/unggah-en.png)
+
+```bash
+pip install -r ui/requirements.txt
+streamlit run ui/streamlit_app.py       # http://localhost:8501
+```
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `API_URL` | `http://localhost:8000` | Base URL of the API, which must provide `GET /health` and `POST /predict` |
+| `API_TIMEOUT` | `30` | Seconds to wait for a prediction |
+
+Browsers only allow camera access on `localhost` or over HTTPS.
+
+To try the UI without the API, start the stand-in with `python tests/fake_api.py`. It always answers "scissors". To run the UI tests: `pip install pytest`, then `pytest tests/test_ui.py`.
+
 ## Docker
 
-The image runs the demo only; it does not include the dataset or the training script.
+Run the API and the Streamlit UI together with one command:
+
+```bash
+docker compose up --build
+```
+
+| Service | Address |
+| --- | --- |
+| Streamlit UI | <http://localhost:8501> |
+| API documentation | <http://localhost:8000/docs> |
+
+The first build downloads TensorFlow and takes a few minutes. The UI starts once the API's health check passes. Stop everything with `docker compose down`. Both ports are only reachable from your own machine, because neither service has authentication.
+
+To change the defaults, create a file named `.env` next to `compose.yaml`. This works the same on Windows, Linux, and macOS:
+
+```
+UI_PORT=9501
+UI_BIND=0.0.0.0
+```
+
+Then run `docker compose up` again. Available variables:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `API_PORT` | `8000` | API port on your machine |
+| `UI_PORT` | `8501` | UI port on your machine |
+| `UI_BIND` | `127.0.0.1` | Set to `0.0.0.0` to open the UI to other devices on your network |
+| `API_URL` | `http://api:8000` | API address as seen from inside the UI container |
+| `API_TIMEOUT` | `30` | Seconds the UI waits for a prediction |
+
+The upload limit stays at 10 MB under Compose, because the UI has the same limit built in (`MAX_FILE_MB` in `ui/streamlit_app.py`).
+
+With the services running, `./scripts/smoke_test.sh` checks both of them and the predictions for the three sample images (on Windows, run it from Git Bash).
+
+To run only the Gradio demo:
 
 ```bash
 docker build -t rps-demo .
 docker run --rm -p 7860:7860 rps-demo
 ```
 
-Then open <http://localhost:7860>. The pinned versions target x86_64. On ARM machines such as Apple Silicon, add `--platform linux/amd64` to both commands.
+Then open <http://localhost:7860>.
+
+The images do not include the dataset or the training script. The pinned versions target x86_64. On ARM machines such as Apple Silicon, set `DOCKER_DEFAULT_PLATFORM=linux/amd64` before these commands.
 
 ## Dataset
 
@@ -137,6 +193,28 @@ python -m zipfile -e data/rockpaperscissors.zip data      # after downloading ht
 python train.py data/rockpaperscissors/rps-cv-images data/old-model
 ```
 
+The model is written to `<output_folder>/models/`. Each training stage runs for up to 8 epochs; change this with the `EPOCHS_TL_HEAD` and `EPOCHS_TL_FINE` environment variables.
+
+### CNN from scratch
+
+`train_cnn.py` trains the CNN from `RPS_CNN_Revisi.ipynb` (584,675 parameters, no pretrained weights) on the full training set, after the dataset is extracted into `data/` as shown above:
+
+```bash
+python train_cnn.py                    # add --batch-size 16 if RAM is limited
+```
+
+It saves `app/models/rps_cnn.keras` and `app/models/rps_cnn.json` (class order, input size, preprocessing, and test results). If the run is interrupted, run the same command again to continue from the last finished epoch; use `--fresh` to start over.
+
+The included model stopped early at epoch 31 (best: epoch 25), taking 46 minutes and about 4 GB of RAM on a 4-core CPU. Result on the 331 test images: accuracy 100%, loss 0.0128.
+
+| Actual \ Predicted | paper | rock | scissors |
+| --- | --- | --- | --- |
+| paper | 108 | 0 | 0 |
+| rock | 0 | 110 | 0 |
+| scissors | 0 | 0 | 113 |
+
+This model has only seen green backgrounds and always picks one of the three classes, even when there is no hand. The app does not use it. The split matches the one `train.py` produces on Windows. On Linux, `train.py` puts different images in each set even with the same seed, so do not evaluate the included models on a split made there.
+
 ## Model
 
 - **Input:** 160×240 RGB, matching the 2:3 aspect ratio of the source images.
@@ -164,12 +242,16 @@ Both are written in Indonesian. To run them locally, also install Jupyter (`pip 
 │   ├── classifier.py       # model loading, preprocessing, prediction (shared)
 │   └── models/             # trained models and config.json
 ├── images/                 # sample images from the dataset
+├── ui/                     # Streamlit UI, calls the prediction API
 ├── notebook/               # experiments
+├── scripts/                # smoke test for the Compose services
 ├── tests/
-├── Dockerfile              # container for the demo
+├── compose.yaml            # runs the API and the UI together
+├── Dockerfile              # images for the API, UI, and Gradio demo
 ├── requirements.txt
 ├── train_hand.py           # trains the model used by the app
-└── train.py                # earlier three-class training
+├── train.py                # earlier three-class training
+└── train_cnn.py            # trains the CNN from scratch
 ```
 
 ## Limitations
