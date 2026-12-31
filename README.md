@@ -93,6 +93,26 @@ docker run --rm -p 7860:7860 rps-demo
 
 Then open <http://localhost:7860>. The pinned versions target x86_64. On ARM machines such as Apple Silicon, add `--platform linux/amd64` to both commands.
 
+## Streamlit UI
+
+The Streamlit app in `ui/` lets you upload a photo or take one with your camera, in Indonesian or English. It does not load the model itself; it sends the photo to a prediction API.
+
+![Streamlit UI showing a scissors prediction](images/ui/unggah-en.png)
+
+```bash
+pip install -r ui/requirements.txt
+streamlit run ui/streamlit_app.py       # http://localhost:8501
+```
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `API_URL` | `http://localhost:8000` | Base URL of the API, which must provide `GET /health` and `POST /predict` |
+| `API_TIMEOUT` | `30` | Seconds to wait for a prediction |
+
+Browsers only allow camera access on `localhost` or over HTTPS.
+
+To try the UI without the API, start the stand-in with `python tests/fake_api.py`. It always answers "scissors". To run the UI tests: `pip install pytest`, then `pytest tests/test_ui.py`.
+
 ## Dataset
 
 [Rock-Paper-Scissors Images](https://github.com/DrGFreeman/rps-cv) by Julien de la Bruère-Terreault, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). It is also available on [Kaggle](https://www.kaggle.com/drgfreeman/rockpaperscissors).
@@ -166,6 +186,7 @@ Both are written in Indonesian. To run them locally, also install Jupyter (`pip 
 │   ├── classifier.py       # model loading, preprocessing, prediction (shared)
 │   └── models/             # trained models and config.json
 ├── images/                 # sample images from the dataset
+├── ui/                     # Streamlit UI, calls the prediction API
 ├── notebook/               # experiments
 ├── tests/
 ├── Dockerfile              # container for the demo
