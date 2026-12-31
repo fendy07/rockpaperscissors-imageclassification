@@ -130,3 +130,5 @@ dmypy.json
 
 # Dataset dan hasil split
 data/
+
+.mcp.json
