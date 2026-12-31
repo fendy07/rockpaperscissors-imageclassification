@@ -1,6 +1,6 @@
 # Rock-Paper-Scissors Image Classification
 
-Classifies a photo of a hand as **rock**, **paper**, or **scissors** using a fine-tuned MobileNetV2, with a Gradio web demo in Indonesian and English.
+Classifies a photo of a hand as **rock**, **paper**, or **scissors** using a fine-tuned MobileNetV2, and rejects photos that show no hand. It includes a Gradio web demo in Indonesian and English.
 
 This started as my final project submission at Dicoding Indonesia (a CNN built from scratch) and was later revised with a cleaner data split, transfer learning, and a demo app.
 
@@ -12,15 +12,28 @@ This started as my final project submission at Dicoding Indonesia (a CNN built f
 
 ## Results
 
-MobileNetV2, trained with `train.py` and evaluated on test images that were not used for training or model selection:
+MobileNetV2, trained with `train_hand.py`. None of these images were used for training, picking the checkpoint, or setting the threshold, and HaGRID is split by person. "Before" is the previous three-class model, trained only on green-background photos.
 
-| Metric | Value |
-| --- | --- |
-| Test accuracy | 99.4% |
-| Test loss | 0.0174 |
-| Test images | 331 |
+**Hand photos: is the shape right?**
 
-The dataset was photographed against a plain green background with uniform lighting, so this accuracy does not carry over to arbitrary photos. See [Limitations](#limitations).
+| Test set | Images | Before | Now | Now: accepted as a hand and right |
+| --- | --- | --- | --- | --- |
+| Original dataset, green background | 331 | 99.4% | 100.0% | 100.0% |
+| The same hands pasted on varied photos, varied light | 331 | 50.2% | 99.4% | 98.2% |
+| HaGRID, real photos cropped close to the hand | 2,166 | 30.7% | 98.7% | 97.2% |
+| HaGRID, full frame, small distant hand | 2,166 | 17.6% | 70.5% | 65.2% |
+| Computer-generated hands on white | 372 | 52.4% | 99.7% | 98.4% |
+
+**Photos without a hand: are they rejected?** The previous model always answered with a class. The "Before" column shows what an 80% confidence threshold would have rejected.
+
+| Test set | Images | Before, 80% threshold | Now |
+| --- | --- | --- | --- |
+| Open Images, no people | 700 | 29.6% | 99.4% |
+| Open Images, people with no visible hand | 400 | 16.0% | 88.2% |
+| HaGRID, crops without the hand | 2,849 | 19.3% | 99.5% |
+| Noise, plain colors, gradients | 180 | 1.1% | 100.0% |
+
+Most of the accepted "people" photos show bare feet. The exact numbers are also in `app/models/config.json`.
 
 ## Quick start
 
@@ -61,8 +74,10 @@ curl -F "file=@images/rock.png" http://127.0.0.1:8000/predict
 ```
 
 ```json
-{"label": "rock", "confidence": 0.9999, "probabilities": {"paper": 0.0, "rock": 0.9999, "scissors": 0.0001}}
+{"label": "rock", "confidence": 0.9999, "probabilities": {"paper": 0.0, "rock": 0.9999, "scissors": 0.0001}, "hand_detected": true, "hand_score": 0.9999}
 ```
+
+When `hand_detected` is `false`, the photo does not seem to show a hand: ignore `label` and ask for another photo. `hand_score` (0 to 1) is the confidence that a hand is present.
 
 The API accepts JPEG, PNG, and WebP images of up to 10 MB and 25 megapixels. Set the `MAX_UPLOAD_MB` environment variable to change the file size limit. Errors are returned as `{"detail": "..."}`:
 
@@ -151,53 +166,38 @@ The images do not include the dataset or the training script. The pinned version
 
 ## Dataset
 
-[Rock-Paper-Scissors Images](https://github.com/DrGFreeman/rps-cv) by Julien de la Bruère-Terreault, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). It is also available on [Kaggle](https://www.kaggle.com/drgfreeman/rockpaperscissors).
+| Source | Used for | License |
+| --- | --- | --- |
+| [Rock-Paper-Scissors Images](https://github.com/DrGFreeman/rps-cv) by Julien de la Bruère-Terreault (2,188 images) | hands on a green background, also cut out and pasted on other backgrounds | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| [HaGRID](https://github.com/hukenovs/hagrid) by Kapitanov et al., through the [30k sample](https://huggingface.co/datasets/cj-mills/hagrid-sample-30k-384p) | real hands in real rooms, and crops without a hand | a variant of CC BY-SA 4.0, see the [license](https://github.com/hukenovs/hagrid/blob/master/license/en_us.pdf) |
+| [Open Images](https://storage.googleapis.com/openimages/web/index.html) (3,984 photos) | backgrounds and photos without a hand | photos [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/); authors are listed in `data/hand/open_images_credits.csv` after `prepare` |
+| [rock_paper_scissors](https://www.tensorflow.org/datasets/catalog/rock_paper_scissors) by Laurence Moroney | computer-generated hands of varied skin tones | CC BY 4.0 according to its [Roboflow listing](https://public.roboflow.com/classification/rock-paper-scissors); not confirmed on the author's site |
 
-2,188 PNG images of 300×200 pixels:
-
-| Class | Images |
-| --- | --- |
-| paper | 712 |
-| rock | 726 |
-| scissors | 750 |
-
-The dataset is not stored in this repository. To train the model yourself:
-
-1. Download [rockpaperscissors.zip](https://github.com/dicodingacademy/assets/releases/download/release/rockpaperscissors.zip) and save it as `data/rockpaperscissors.zip`.
-2. Extract it:
-
-   ```bash
-   python -m zipfile -e data/rockpaperscissors.zip data
-   ```
-
-The images should now be in `data/rockpaperscissors/rps-cv-images/`.
+HaGRID and Rock-Paper-Scissors Images are share-alike: check what that means for the trained model before commercial use. The datasets are not stored in this repository.
 
 ## Training
 
 ```bash
-python train.py
+pip install -r requirements.txt scipy requests
+python train_hand.py prepare     # downloads about 1.6 GB into data/hand/
+python train_hand.py train       # about 25 minutes on 4 CPU cores, needs about 8 GB of RAM
+python train_hand.py evaluate
 ```
 
-The script:
+`train` **overwrites** `rps_mobilenetv2.keras` and `config.json` in `app/models/`. It fine-tunes an ImageNet-pretrained MobileNetV2 with a fourth output, "no hand", then picks the acceptance threshold on validation data.
 
-1. Splits the data 70/15/15 into train, validation, and test sets (1,531 / 326 / 331 images, seed 42).
-2. Trains a new classification head on a frozen, ImageNet-pretrained MobileNetV2.
-3. Fine-tunes the top 30 layers with a low learning rate.
-4. Evaluates on the test set and saves `rps_mobilenetv2.keras` and `config.json` to `app/models/`.
-
-Running it **overwrites** the model used by the demo and recreates `data/rps_split/`. Do not run two copies at the same time. The ImageNet weights are downloaded on first use.
-
-Both arguments are optional:
+`train.py` is the earlier three-class training on the green-background dataset only. It writes to the same files by default, and a model trained with it never rejects a photo, so give it another output folder:
 
 ```bash
-python train.py <dataset_folder> <output_folder>
+python -m zipfile -e data/rockpaperscissors.zip data      # after downloading https://github.com/dicodingacademy/assets/releases/download/release/rockpaperscissors.zip
+python train.py data/rockpaperscissors/rps-cv-images data/old-model
 ```
 
 The model is written to `<output_folder>/models/`. Each training stage runs for up to 8 epochs; change this with the `EPOCHS_TL_HEAD` and `EPOCHS_TL_FINE` environment variables.
 
 ### CNN from scratch
 
-`train_cnn.py` trains the CNN from `RPS_CNN_Revisi.ipynb` (584,675 parameters, no pretrained weights) on the full training set:
+`train_cnn.py` trains the CNN from `RPS_CNN_Revisi.ipynb` (584,675 parameters, no pretrained weights) on the full training set, after the dataset is extracted into `data/` as shown above:
 
 ```bash
 python train_cnn.py                    # add --batch-size 16 if RAM is limited
@@ -213,13 +213,13 @@ The included model stopped early at epoch 31 (best: epoch 25), taking 46 minutes
 | rock | 0 | 110 | 0 |
 | scissors | 0 | 0 | 113 |
 
-The [limitations](#limitations) below apply to this model too. The split matches the one `train.py` produces on Windows. On Linux, `train.py` puts different images in each set even with the same seed, so do not evaluate the included models on a split made there.
+This model has only seen green backgrounds and always picks one of the three classes, even when there is no hand. The app does not use it. The split matches the one `train.py` produces on Windows. On Linux, `train.py` puts different images in each set even with the same seed, so do not evaluate the included models on a split made there.
 
 ## Model
 
 - **Input:** 160×240 RGB, matching the 2:3 aspect ratio of the source images.
-- **Augmentation** (training only): flip, rotation, zoom, translation, and contrast.
-- **Architecture:** MobileNetV2 → global average pooling → dropout (0.3) → 3-class softmax.
+- **Augmentation** (training only): new backgrounds, flip, rotation, zoom, translation, color, brightness, and contrast.
+- **Architecture:** MobileNetV2 → global average pooling → dropout (0.3) → 4-way softmax (paper, rock, scissors, no hand).
 - **Preprocessing** is built into the model, so it takes raw pixel values from 0 to 255.
 
 The demo and the API rotate portrait photos by 90° before resizing, so they are not squashed.
@@ -249,12 +249,13 @@ Both are written in Indonesian. To run them locally, also install Jupyter (`pip 
 ├── compose.yaml            # runs the API and the UI together
 ├── Dockerfile              # images for the API, UI, and Gradio demo
 ├── requirements.txt
-├── train.py                # trains and exports the demo model
+├── train_hand.py           # trains the model used by the app
+├── train.py                # earlier three-class training
 └── train_cnn.py            # trains the CNN from scratch
 ```
 
 ## Limitations
 
-- All training images have a green background, uniform lighting, and a hand entering from the side in landscape orientation.
-- Photos with a busy background, different lighting, or a different framing may be misclassified.
-- The model always picks one of the three classes, even if the photo shows no hand at all.
+- Hold the hand close to the camera. When the hand is small in the frame, the shape is wrong about 3 times in 10.
+- Photos of bare feet are often accepted as a hand.
+- Other hand gestures, such as a thumbs up, are usually accepted and given the closest of the three classes. Only photos without a hand are rejected.
