@@ -29,6 +29,8 @@ notebook
 tests
 *.md
 
-# Model lama; aplikasi hanya memakai rps_mobilenetv2.keras
+# Model lain; aplikasi hanya memakai rps_mobilenetv2.keras
 app/models/best_cnn.keras
 app/models/rps_best_model.keras
+app/models/rps_cnn.keras
+app/models/rps_cnn.json
