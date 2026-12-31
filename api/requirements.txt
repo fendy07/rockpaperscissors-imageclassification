@@ -1,0 +1,8 @@
+# Dependensi runtime API. Versi model (tensorflow, keras, numpy, pillow) sama dengan Dockerfile.
+fastapi==0.170.8
+uvicorn==0.58.0
+python-multipart==0.0.37
+tensorflow-cpu==2.22.1
+keras==3.16.0
+numpy==2.4.6
+pillow==13.0.0

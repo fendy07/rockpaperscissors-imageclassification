@@ -1,5 +1,6 @@
 # Hanya file yang dibutuhkan demo yang dikirim ke Docker
 *
 !app/app.py
+!app/classifier.py
 !app/models/rps_mobilenetv2.keras
 !app/models/config.json

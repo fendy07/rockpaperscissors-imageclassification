@@ -1,0 +1,4 @@
+-r ../api/requirements.txt
+gradio==6.34.0
+httpx==0.29.0
+pytest==9.2.0

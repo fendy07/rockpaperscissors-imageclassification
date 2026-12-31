@@ -42,6 +42,46 @@ Open the address printed in the terminal (by default <http://127.0.0.1:7860>). L
 
 In the demo you can upload a photo, use your webcam, or paste from the clipboard. Choose the **Bahasa Indonesia** or **English** tab.
 
+## API
+
+A FastAPI service serves the same model over HTTP. Run it from the repository root:
+
+```bash
+pip install -r api/requirements.txt
+uvicorn api.main:app --port 8000
+```
+
+| Endpoint | Description |
+| --- | --- |
+| `GET /health` | Returns `{"status": "ok"}`. The server only accepts connections once the model is loaded. |
+| `POST /predict` | Classifies the image sent in the multipart field `file`. |
+
+```bash
+curl -F "file=@images/rock.png" http://127.0.0.1:8000/predict
+```
+
+```json
+{"label": "rock", "confidence": 0.9999, "probabilities": {"paper": 0.0, "rock": 0.9999, "scissors": 0.0001}}
+```
+
+The API accepts JPEG, PNG, and WebP images of up to 10 MB and 25 megapixels. Set the `MAX_UPLOAD_MB` environment variable to change the file size limit. Errors are returned as `{"detail": "..."}`:
+
+| Status | Meaning |
+| --- | --- |
+| 400 | The file is empty, corrupt, or incomplete |
+| 413 | The file or the image dimensions are too large |
+| 415 | The file is not a JPEG, PNG, or WebP image |
+| 422 | The `file` field is missing |
+
+Interactive documentation is at <http://127.0.0.1:8000/docs>. The API has no authentication or rate limiting, so do not expose it directly to the internet.
+
+## Tests
+
+```bash
+pip install -r tests/requirements.txt
+pytest
+```
+
 ## Docker
 
 The image runs the demo only; it does not include the dataset or the training script.
@@ -106,7 +146,7 @@ The model is written to `<output_folder>/models/`. Each training stage runs for 
 - **Architecture:** MobileNetV2 → global average pooling → dropout (0.3) → 3-class softmax.
 - **Preprocessing** is built into the model, so it takes raw pixel values from 0 to 255.
 
-The demo rotates portrait photos by 90° before resizing, so they are not squashed.
+The demo and the API rotate portrait photos by 90° before resizing, so they are not squashed.
 
 ## Notebooks
 
@@ -120,11 +160,14 @@ Both are written in Indonesian. To run them locally, also install Jupyter (`pip 
 ## Project structure
 
 ```
+├── api/                    # FastAPI service
 ├── app/
 │   ├── app.py              # Gradio demo
+│   ├── classifier.py       # model loading, preprocessing, prediction (shared)
 │   └── models/             # trained models and config.json
 ├── images/                 # sample images from the dataset
 ├── notebook/               # experiments
+├── tests/
 ├── Dockerfile              # container for the demo
 ├── requirements.txt
 └── train.py                # trains and exports the demo model
